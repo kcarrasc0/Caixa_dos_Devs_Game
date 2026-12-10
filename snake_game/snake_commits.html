@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Python Snake: Commit Arena</title>
+    <style>
+        /* Reset e Variáveis do Tema VS Code Dark */
+        :root {
+            --cor-azul-python: #3776AB;
+            --cor-azul-hover: #2d6290;
+            --cor-amarelo-python: #FFD43B;
+            --cor-amarelo-hover: #f0c224;
+            --cor-commit: #4CAF50;
+            --cor-fundo: #1E1E1E;
+            --cor-fundo-externo: #141414;
+            --cor-painel: #333333;
+            --cor-borda: #3c3c3c;
+            --cor-erro: #f44336;
+            --fonte-mono: 'Consolas', 'Courier New', monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            background-color: var(--cor-fundo-externo);
+            color: #ffffff;
+            font-family: var(--fonte-mono);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            overflow-x: hidden;
+        }
+
+        /* Container Principal da Arena */
+        .app-container {
+            width: 100%;
+            max-width: 604px;
+            background-color: var(--cor-fundo);
+            border: 2px solid var(--cor-borda);
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+            position: relative;
+        }
+
+        /* Tela de Menu Inicial */
+        #tela-menu {
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            min-height: 460px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 32px 24px;
+            text-align: center;
+            background-color: var(--cor-fundo);
+        }
+
+        .titulo-menu {
+            font-size: clamp(1.5rem, 5vw, 2rem);
+            font-weight: bold;
+            letter-spacing: 1px;
+            margin-bottom: 12px;
+            color: #ffffff;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+        }
+
+        .subtitulo-menu {
+            font-size: clamp(0.95rem, 3vw, 1.15rem);
+            color: #cccccc;
+            margin-bottom: 32px;
+        }
+
+        .botoes-cobra {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            width: 100%;
+            max-width: 280px;
+        }
+
+        .btn {
+            font-family: var(--fonte-mono);
+            font-size: 1.05rem;
+            font-weight: bold;
+            padding: 14px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.12s ease, filter 0.15s ease, box-shadow 0.15s ease;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            filter: brightness(1.08);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+        }
+
+        .btn:active {
+            transform: translateY(1px);
+        }
+
+        .btn-azul {
+            background-color: var(--cor-azul-python);
+            color: #ffffff;
+        }
+
+        .btn-amarela {
+            background-color: var(--cor-amarelo-python);
+            color: #111111;
+        }
+
+        .btn-voltar {
+            background-color: #444444;
+            color: #ffffff;
+            border: 1px solid #5a5a5a;
+            padding: 12px 26px;
+            font-size: 1rem;
+            margin-top: 24px;
+        }
+
+        .btn-voltar:hover {
+            background-color: #555555;
+        }
+
+        .dica-controles {
+            margin-top: 40px;
+            font-size: 0.85rem;
+            color: #8c8c8c;
+            line-height: 1.5;
+        }
+
+        /* Tela de Jogo */
+        #tela-jogo {
+            display: none;
+            flex-direction: column;
+            width: 100%;
+        }
+
+        /* Barra HUD Superior */
+        .hud-painel {
+            background-color: var(--cor-painel);
+            padding: 10px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            border-bottom: 1px solid var(--cor-borda);
+            flex-wrap: wrap;
+        }
+
+        .placar-texto {
+            font-size: clamp(0.9rem, 3vw, 1.1rem);
+            font-weight: bold;
+            color: #ffffff;
+        }
+
+        .badge-rival {
+            display: none;
+            background-color: rgba(244, 67, 54, 0.2);
+            color: #ff7961;
+            border: 1px solid #f44336;
+            font-size: 0.78rem;
+            font-weight: bold;
+            padding: 3px 8px;
+            border-radius: 6px;
+            animation: pulsar 1.2s infinite ease-in-out;
+        }
+
+        @keyframes pulsar {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.55; }
+        }
+
+        /* Wrapper do Canvas + Overlays */
+        .canvas-wrapper {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            background-color: var(--cor-fundo);
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            background-color: var(--cor-fundo);
+            touch-action: none;
+        }
+
+        /* Overlays de Fim de Jogo e Vitória */
+        .overlay {
+            position: absolute;
+            inset: 0;
+            background-color: rgba(20, 20, 20, 0.88);
+            backdrop-filter: blur(3px);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 24px;
+            z-index: 10;
+            animation: fadeIn 0.2s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.97); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .overlay-titulo {
+            font-size: clamp(1.6rem, 6vw, 2.3rem);
+            font-weight: bold;
+            margin-bottom: 14px;
+        }
+
+        .titulo-derrota {
+            color: var(--cor-erro);
+        }
+
+        .titulo-vitoria {
+            color: var(--cor-commit);
+        }
+
+        .overlay-motivo {
+            font-size: clamp(0.9rem, 3.2vw, 1.05rem);
+            color: #e0e0e0;
+            white-space: pre-line;
+            line-height: 1.5;
+            margin-bottom: 12px;
+        }
+
+        .overlay-stats {
+            font-size: clamp(0.95rem, 3.5vw, 1.15rem);
+            color: #ffffff;
+            font-weight: bold;
+        }
+
+        /* Controles Mobile (D-Pad) */
+        .controles-mobile {
+            display: none;
+            margin-top: 16px;
+            width: 100%;
+            max-width: 220px;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(2, 56px);
+            gap: 8px;
+        }
+
+        .btn-dir {
+            background-color: #2b2b2b;
+            color: #ffffff;
+            border: 1px solid #444444;
+            border-radius: 10px;
+            font-family: var(--fonte-mono);
+            font-size: 1.35rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.4);
+            touch-action: manipulation;
+        }
+
+        .btn-dir:active {
+            background-color: #444444;
+            transform: scale(0.95);
+        }
+
+        .dir-up    { grid-column: 2; grid-row: 1; }
+        .dir-left  { grid-column: 1; grid-row: 2; }
+        .dir-down  { grid-column: 2; grid-row: 2; }
+        .dir-right { grid-column: 3; grid-row: 2; }
+
+        /* Exibe D-Pad em telas menores ou dispositivos touch */
+        @media (max-width: 768px), (pointer: coarse) {
+            .controles-mobile.ativo {
+                display: grid;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <!-- Tela 1: Menu Inicial -->
+        <section id="tela-menu">
+            <h1 class="titulo-menu">SNAKE ARENA: COMMITS</h1>
+            <p class="subtitulo-menu">Escolha sua cobra:</p>
+
+            <div class="botoes-cobra">
+                <button id="btn-azul" class="btn btn-azul" type="button">Python Azul</button>
+                <button id="btn-amarela" class="btn btn-amarela" type="button">Python Amarela</button>
+            </div>
+
+            <p class="dica-controles">Use as setas ou WASD para jogar</p>
+        </section>
+
+        <!-- Tela 2: Arena do Jogo -->
+        <section id="tela-jogo">
+            <header class="hud-painel">
+                <div id="label-placar" class="placar-texto">Commits: 0  |  Nível: 1</div>
+                <span id="badge-rival" class="badge-rival">⚠ RIVAL ATIVO</span>
+            </header>
+
+            <div class="canvas-wrapper">
+                <!-- Canvas lógico 600x600 (30x30 blocos de 20px) -->
+                <canvas id="canvas-jogo" width="600" height="600"></canvas>
+
+                <!-- Overlay de Game Over -->
+                <div id="overlay-gameover" class="overlay">
+                    <h2 class="overlay-titulo titulo-derrota">MERGE CONFLICT!</h2>
+                    <p id="texto-gameover" class="overlay-stats">Você fez 0 commits no Nível 1</p>
+                    <button id="btn-voltar-gameover" class="btn btn-voltar" type="button">Voltar ao Menu</button>
+                </div>
+
+                <!-- Overlay de Vitória -->
+                <div id="overlay-vitoria" class="overlay">
+                    <h2 class="overlay-titulo titulo-vitoria">MERGE APROVADO! 🎉</h2>
+                    <p id="texto-vitoria-motivo" class="overlay-motivo"></p>
+                    <p id="texto-vitoria-stats" class="overlay-stats">Total de Commits: 0</p>
+                    <button id="btn-voltar-vitoria" class="btn btn-voltar" type="button">Voltar ao Menu</button>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Controles Táteis para Celular/Tablet -->
+    <div id="controles-mobile" class="controles-mobile" aria-label="Controles direcionais">
+        <button class="btn-dir dir-up" data-dir="Up" type="button" aria-label="Cima">▲</button>
+        <button class="btn-dir dir-left" data-dir="Left" type="button" aria-label="Esquerda">◀</button>
+        <button class="btn-dir dir-down" data-dir="Down" type="button" aria-label="Baixo">▼</button>
+        <button class="btn-dir dir-right" data-dir="Right" type="button" aria-label="Direita">▶</button>
+    </div>
+
+    <script>
+        // ==========================================
+        // CONSTANTES DO JOGO (Fiel ao Python original)
+        // ==========================================
+        const LARGURA = 600;
+        const ALTURA = 600;
+        const TAMANHO_BLOCO = 20;
+        const VELOCIDADE_INICIAL = 120;
+
+        const COR_AZUL_PYTHON = "#3776AB";
+        const COR_AMARELO_PYTHON = "#FFD43B";
+        const COR_COMMIT = "#4CAF50";
+        const COR_FUNDO = "#1E1E1E";
+
+        // ==========================================
+        // ELEMENTOS DO DOM
+        // ==========================================
+        const telaMenu = document.getElementById("tela-menu");
+        const telaJogo = document.getElementById("tela-jogo");
+        const btnAzul = document.getElementById("btn-azul");
+        const btnAmarela = document.getElementById("btn-amarela");
+        const labelPlacar = document.getElementById("label-placar");
+        const badgeRival = document.getElementById("badge-rival");
+        const canvas = document.getElementById("canvas-jogo");
+        const ctx = canvas.getContext("2d");
+
+        const overlayGameOver = document.getElementById("overlay-gameover");
+        const textoGameOver = document.getElementById("texto-gameover");
+        const btnVoltarGameOver = document.getElementById("btn-voltar-gameover");
+
+        const overlayVitoria = document.getElementById("overlay-vitoria");
+        const textoVitoriaMotivo = document.getElementById("texto-vitoria-motivo");
+        const textoVitoriaStats = document.getElementById("texto-vitoria-stats");
+        const btnVoltarVitoria = document.getElementById("btn-voltar-vitoria");
+
+        const controlesMobile = document.getElementById("controles-mobile");
+
+        // ==========================================
+        // ESTADO DO JOGO
+        // ==========================================
+        let corJogador = COR_AZUL_PYTHON;
+        let corRival = COR_AMARELO_PYTHON;
+        let pontos = 0;
+        let nivel = 1;
+        let velocidade = VELOCIDADE_INICIAL;
+        let direcao = "Down";
+        let travaDirecao = false;
+        let jogoAtivo = false;
+        let timerLoop = null;
+
+        let jogadorCoords = [];
+        let rivalCoords = [];
+        let rivalAtivo = false;
+        let commitCoord = [0, 0];
+
+        // ==========================================
+        // FLUXO DE TELAS
+        // ==========================================
+        function iniciarMenu() {
+            pararLoop();
+            jogoAtivo = false;
+            telaJogo.style.display = "none";
+            controlesMobile.classList.remove("ativo");
+            overlayGameOver.style.display = "none";
+            overlayVitoria.style.display = "none";
+            telaMenu.style.display = "flex";
+        }
+
+        function prepararJogo(corJog, corRiv) {
+            pararLoop();
+
+            corJogador = corJog;
+            corRival = corRiv;
+
+            pontos = 0;
+            nivel = 1;
+            velocidade = VELOCIDADE_INICIAL;
+            direcao = "Down";
+            travaDirecao = false;
+            jogoAtivo = true;
+
+            jogadorCoords = [[60, 60], [60, 40], [60, 20]];
+            rivalCoords = [];
+            rivalAtivo = false;
+
+            atualizarPlacar();
+            badgeRival.style.display = "none";
+            overlayGameOver.style.display = "none";
+            overlayVitoria.style.display = "none";
+
+            telaMenu.style.display = "none";
+            telaJogo.style.display = "flex";
+            controlesMobile.classList.add("ativo");
+
+            gerarCommit();
+            renderizar();
+            agendarProximoTurno();
+        }
+
+        function pararLoop() {
+            if (timerLoop !== null) {
+                clearTimeout(timerLoop);
+                timerLoop = null;
+            }
+        }
+
+        function agendarProximoTurno() {
+            pararLoop();
+            if (jogoAtivo) {
+                timerLoop = setTimeout(turno, velocidade);
+            }
+        }
+
+        function atualizarPlacar() {
+            labelPlacar.textContent = `Commits: ${pontos}  |  Nível: ${nivel}`;
+        }
+
+        // ==========================================
+        // AUXILIARES DE COORDENADAS
+        // ==========================================
+        function contemCoord(lista, x, y) {
+            return lista.some(pos => pos[0] === x && pos[1] === y);
+        }
+
+        function gerarCommit() {
+            // Garante que o commit nunca nasça sobre o corpo do jogador ou do rival
+            let x, y;
+            do {
+                x = Math.floor(Math.random() * (LARGURA / TAMANHO_BLOCO)) * TAMANHO_BLOCO;
+                y = Math.floor(Math.random() * (ALTURA / TAMANHO_BLOCO)) * TAMANHO_BLOCO;
+            } while (contemCoord(jogadorCoords, x, y) || contemCoord(rivalCoords, x, y));
+
+            commitCoord = [x, y];
+        }
+
+        // ==========================================
+        // CONTROLE DE DIREÇÃO (COM TRAVA POR TURNO)
+        // ==========================================
+        function mudarDirecao(novaDirecao) {
+            if (!jogoAtivo || travaDirecao) return;
+
+            const opostas = {
+                Left: "Right",
+                Right: "Left",
+                Up: "Down",
+                Down: "Up"
+            };
+
+            if (novaDirecao !== opostas[direcao] && novaDirecao !== direcao) {
+                direcao = novaDirecao;
+                travaDirecao = true;
+            }
+        }
+
+        // ==========================================
+        // IA DO RIVAL (COM ROTA DE FUGA SEGURA)
+        // ==========================================
+        function moverRival() {
+            if (!rivalAtivo) return;
+
+            const [xCabeca, yCabeca] = rivalCoords[0];
+            const [xCommit, yCommit] = commitCoord;
+
+            // Movimentos preferidos em direção ao commit
+            const candidatos = [];
+            if (xCabeca < xCommit) candidatos.push([xCabeca + TAMANHO_BLOCO, yCabeca]);
+            else if (xCabeca > xCommit) candidatos.push([xCabeca - TAMANHO_BLOCO, yCabeca]);
+
+            if (yCabeca < yCommit) candidatos.push([xCabeca, yCabeca + TAMANHO_BLOCO]);
+            else if (yCabeca > yCommit) candidatos.push([xCabeca, yCabeca - TAMANHO_BLOCO]);
+
+            // Demais direções como alternativa para não dar ré em si mesmo
+            const todasDirecoes = [
+                [xCabeca + TAMANHO_BLOCO, yCabeca],
+                [xCabeca - TAMANHO_BLOCO, yCabeca],
+                [xCabeca, yCabeca + TAMANHO_BLOCO],
+                [xCabeca, yCabeca - TAMANHO_BLOCO]
+            ];
+
+            for (const pos of todasDirecoes) {
+                if (!contemCoord(candidatos, pos[0], pos[1])) {
+                    candidatos.push(pos);
+                }
+            }
+
+            // Escolhe o primeiro movimento seguro (dentro da arena e fora do próprio corpo)
+            let proximaPos = candidatos[0];
+            for (const pos of candidatos) {
+                const [px, py] = pos;
+                const dentroArena = px >= 0 && px < LARGURA && py >= 0 && py < ALTURA;
+                if (dentroArena && !contemCoord(rivalCoords, px, py)) {
+                    proximaPos = pos;
+                    break;
+                }
+            }
+
+            rivalCoords.unshift(proximaPos);
+
+            if (proximaPos[0] === xCommit && proximaPos[1] === yCommit) {
+                gerarCommit();
+            } else {
+                rivalCoords.pop();
+            }
+        }
+
+        // ==========================================
+        // LOOP PRINCIPAL (TURNO)
+        // ==========================================
+        function turno() {
+            if (!jogoAtivo) return;
+
+            travaDirecao = false;
+            let [x, y] = jogadorCoords[0];
+
+            if (direcao === "Up") y -= TAMANHO_BLOCO;
+            else if (direcao === "Down") y += TAMANHO_BLOCO;
+            else if (direcao === "Left") x -= TAMANHO_BLOCO;
+            else if (direcao === "Right") x += TAMANHO_BLOCO;
+
+            jogadorCoords.unshift([x, y]);
+
+            // Verifica se comeu o commit
+            if (x === commitCoord[0] && y === commitCoord[1]) {
+                pontos += 1;
+
+                if (pontos % 3 === 0) {
+                    nivel += 1;
+                    velocidade = Math.max(40, velocidade - 5);
+
+                    // Ativa o rival no nível 10
+                    if (nivel === 10 && !rivalAtivo) {
+                        rivalAtivo = true;
+                        rivalCoords = [
+                            [LARGURA - TAMANHO_BLOCO, ALTURA - TAMANHO_BLOCO],
+                            [LARGURA - TAMANHO_BLOCO, ALTURA - TAMANHO_BLOCO * 2],
+                            [LARGURA - TAMANHO_BLOCO, ALTURA - TAMANHO_BLOCO * 3]
+                        ];
+                        badgeRival.style.display = "inline-block";
+                    }
+                }
+
+                atualizarPlacar();
+                gerarCommit();
+            } else {
+                jogadorCoords.pop();
+            }
+
+            // Movimenta o rival e checa se ele morreu
+            if (rivalAtivo) {
+                moverRival();
+                if (verificarMorteRival()) {
+                    renderizar();
+                    mostrarVitoria("O rival sofreu um erro de sintaxe e bateu!\nVocê venceu!");
+                    return;
+                }
+            }
+
+            // Checa colisões ou vitória por nível 12
+            if (verificarColisoes()) {
+                renderizar();
+                mostrarGameOver();
+            } else if (nivel >= 12) {
+                renderizar();
+                mostrarVitoria("Você chegou ao Nível 12 e dominou o projeto!\nVocê venceu!");
+            } else {
+                renderizar();
+                agendarProximoTurno();
+            }
+        }
+
+        // ==========================================
+        // VERIFICAÇÕES DE COLISÃO
+        // ==========================================
+        function verificarColisoes() {
+            const [x, y] = jogadorCoords[0];
+
+            // Parede
+            if (x < 0 || x >= LARGURA || y < 0 || y >= ALTURA) return true;
+
+            // Próprio corpo
+            for (let i = 1; i < jogadorCoords.length; i++) {
+                if (x === jogadorCoords[i][0] && y === jogadorCoords[i][1]) return true;
+            }
+
+            // Corpo do rival
+            if (rivalAtivo && contemCoord(rivalCoords, x, y)) {
+                return true;
+            }
+
+            return false;
+        }
+
+        function verificarMorteRival() {
+            if (!rivalAtivo) return false;
+            const [x, y] = rivalCoords[0];
+
+            // Parede
+            if (x < 0 || x >= LARGURA || y < 0 || y >= ALTURA) return true;
+
+            // Próprio corpo do rival
+            for (let i = 1; i < rivalCoords.length; i++) {
+                if (x === rivalCoords[i][0] && y === rivalCoords[i][1]) return true;
+            }
+
+            // Corpo do jogador
+            if (contemCoord(jogadorCoords, x, y)) return true;
+
+            return false;
+        }
+
+        // ==========================================
+        // TELAS DE FIM DE JOGO
+        // ==========================================
+        function mostrarGameOver() {
+            jogoAtivo = false;
+            pararLoop();
+            textoGameOver.textContent = `Você fez ${pontos} commits no Nível ${nivel}`;
+            overlayGameOver.style.display = "flex";
+        }
+
+        function mostrarVitoria(motivo) {
+            jogoAtivo = false;
+            pararLoop();
+            textoVitoriaMotivo.textContent = motivo;
+            textoVitoriaStats.textContent = `Total de Commits: ${pontos}`;
+            overlayVitoria.style.display = "flex";
+        }
+
+        // ==========================================
+        // RENDERIZAÇÃO NO CANVAS
+        // ==========================================
+        function desenharGrade() {
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.04)";
+            ctx.lineWidth = 1;
+
+            for (let x = TAMANHO_BLOCO; x < LARGURA; x += TAMANHO_BLOCO) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, ALTURA);
+                ctx.stroke();
+            }
+
+            for (let y = TAMANHO_BLOCO; y < ALTURA; y += TAMANHO_BLOCO) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(LARGURA, y);
+                ctx.stroke();
+            }
+        }
+
+        function desenharCommit() {
+            const [x, y] = commitCoord;
+            const centroX = x + TAMANHO_BLOCO / 2;
+            const centroY = y + TAMANHO_BLOCO / 2;
+            const raio = TAMANHO_BLOCO / 2 - 2;
+
+            ctx.save();
+            ctx.shadowColor = COR_COMMIT;
+            ctx.shadowBlur = 10;
+            ctx.fillStyle = COR_COMMIT;
+            ctx.beginPath();
+            ctx.arc(centroX, centroY, raio, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+
+        function desenharCobra(coords, cor) {
+            coords.forEach(([x, y], index) => {
+                ctx.fillStyle = cor;
+                ctx.fillRect(x + 1, y + 1, TAMANHO_BLOCO - 2, TAMANHO_BLOCO - 2);
+
+                // Detalhe sutil na cabeça (olhos) para destacar a direção
+                if (index === 0) {
+                    ctx.fillStyle = "#1E1E1E";
+                    ctx.fillRect(x + 5, y + 5, 3, 3);
+                    ctx.fillRect(x + 12, y + 5, 3, 3);
+                }
+            });
+        }
+
+        function renderizar() {
+            // Limpa o fundo
+            ctx.fillStyle = COR_FUNDO;
+            ctx.fillRect(0, 0, LARGURA, ALTURA);
+
+            desenharGrade();
+            desenharCommit();
+            desenharCobra(jogadorCoords, corJogador);
+
+            if (rivalAtivo) {
+                desenharCobra(rivalCoords, corRival);
+            }
+        }
+
+        // ==========================================
+        // EVENTOS DE ENTRADA (TECLADO, BOTÕES E SWIPE)
+        // ==========================================
+        btnAzul.addEventListener("click", () => prepararJogo(COR_AZUL_PYTHON, COR_AMARELO_PYTHON));
+        btnAmarela.addEventListener("click", () => prepararJogo(COR_AMARELO_PYTHON, COR_AZUL_PYTHON));
+        btnVoltarGameOver.addEventListener("click", iniciarMenu);
+        btnVoltarVitoria.addEventListener("click", iniciarMenu);
+
+        // Teclado (Setas + WASD)
+        window.addEventListener("keydown", (e) => {
+            const mapaTeclas = {
+                ArrowUp: "Up",
+                ArrowDown: "Down",
+                ArrowLeft: "Left",
+                ArrowRight: "Right",
+                w: "Up",
+                W: "Up",
+                s: "Down",
+                S: "Down",
+                a: "Left",
+                A: "Left",
+                d: "Right",
+                D: "Right"
+            };
+
+            const dir = mapaTeclas[e.key];
+            if (dir) {
+                // Evita rolagem da página ao usar as setas
+                if (e.key.startsWith("Arrow")) {
+                    e.preventDefault();
+                }
+                mudarDirecao(dir);
+            }
+        });
+
+        // Botões táteis (Mobile D-Pad)
+        document.querySelectorAll(".btn-dir").forEach((btn) => {
+            const acionar = (e) => {
+                e.preventDefault();
+                mudarDirecao(btn.dataset.dir);
+            };
+            btn.addEventListener("touchstart", acionar, { passive: false });
+            btn.addEventListener("click", acionar);
+        });
+
+        // Gestos de Swipe diretamente no Canvas
+        let touchStartX = 0;
+        let touchStartY = 0;
+
+        canvas.addEventListener("touchstart", (e) => {
+            if (e.touches.length > 0) {
+                touchStartX = e.touches[0].clientX;
+                touchStartY = e.touches[0].clientY;
+            }
+        }, { passive: true });
+
+        canvas.addEventListener("touchend", (e) => {
+            if (!jogoAtivo || e.changedTouches.length === 0) return;
+
+            const dx = e.changedTouches[0].clientX - touchStartX;
+            const dy = e.changedTouches[0].clientY - touchStartY;
+            const limiteSwipe = 24;
+
+            if (Math.abs(dx) > Math.abs(dy)) {
+                if (Math.abs(dx) > limiteSwipe) {
+                    mudarDirecao(dx > 0 ? "Right" : "Left");
+                }
+            } else {
+                if (Math.abs(dy) > limiteSwipe) {
+                    mudarDirecao(dy > 0 ? "Down" : "Up");
+                }
+            }
+        }, { passive: true });
+    </script>
+</body>
+</html>
